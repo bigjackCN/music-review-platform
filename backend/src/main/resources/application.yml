@@ -11,7 +11,7 @@ mybatis:
     map-underscore-to-camel-case: true
 
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 jwt:
   secret: ${JWT_SECRET:this-is-a-very-long-secret-key-for-jwt-signing-change-me}
