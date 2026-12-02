@@ -4,8 +4,8 @@
 
 A music review platform: browse albums, see a ranking based on how many reviewers liked each one, and sign in to rate and review.
 
-**Live demo:** https://frontend.bravesky-ab4bf45a.centralus.azurecontainerapps.io
-Sign in with `alice` / `demo12345`, or register your own account. The first request after a quiet period can take a few seconds while the app wakes up.
+**Live demo:** https://music-review-platform-1-b10g.onrender.com
+Sign in with `alice` / `demo12345`, or register your own account. The free backend spins down after inactivity, so its first request may take about a minute to wake up.
 
 ![Home page](docs/screenshots/index.png)
 
@@ -23,12 +23,13 @@ Sign in with `alice` / `demo12345`, or register your own account. The first requ
 | Backend | Java 21, Spring Boot 4, Spring Security, MyBatis, JWT |
 | Database | PostgreSQL 16 |
 | Frontend | React 19, Vite |
-| Serving | nginx (static files, API proxy, 30 second cache for the ranking) |
-| Deploy | Docker, Azure Container Apps, Azure Container Registry, Azure Database for PostgreSQL |
+| Serving | React/Vite static site; Spring Boot API |
+| Deploy | Render, Neon PostgreSQL |
 | Tests | JUnit 5, Mockito, Testcontainers |
 
 ```
-Browser ──> nginx (React build) ──/api──> Spring Boot ──> PostgreSQL
+Browser ──HTTPS──> Render static site (React/Vite)
+       └──HTTPS API──> Render web service (Spring Boot) ──TLS──> Neon PostgreSQL
 ```
 
 ## Run it locally
@@ -75,7 +76,8 @@ Unit tests cover JWT handling and the review rules. An integration test starts a
 
 ## Deployment
 
-See [docs/azure-deploy.md](docs/azure-deploy.md) for the step by step Azure setup and the problems met along the way.
+See [docs/neon-render-deploy.md](docs/neon-render-deploy.md) for the current Render and Neon deployment steps.
+The previous Azure setup is documented in [docs/azure-deploy.md](docs/azure-deploy.md).
 
 ## Notes
 
