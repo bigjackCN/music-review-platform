@@ -6,7 +6,7 @@ Architecture:
 Browser ──HTTPS──> Container App "frontend" (nginx, public)
                          │  /api/*  (same origin, proxied)
                          ▼
-                   Container App "backend" (Spring Boot, internal ingress only)
+                   Container App "backend" (Spring Boot, public ingress; writes require JWT)
                          │  SSL
                          ▼
                    Azure Database for PostgreSQL (Flexible Server)
@@ -16,6 +16,24 @@ Images live in Azure Container Registry. All commands are PowerShell, run from t
 running. Commands marked **(once)** only need to be run the first time. This guide is the sequence that actually worked
 on an *Azure for Students* subscription; the notes explain the problems that came up on the way.
 
+## Current redeployment (December 2026)
+
+The app has been redeployed under the recreated University of Waterloo student subscription. The previous Laurentian
+subscription and its stopped resources were left untouched.
+
+- Resource group: `rotten-potatoes-rg`
+- Region: `westus`
+- Frontend: https://frontend.agreeableflower-f9e1d6c0.westus.azurecontainerapps.io
+- Backend API: https://backend.agreeableflower-f9e1d6c0.westus.azurecontainerapps.io
+- PostgreSQL server: `rotten-potatoes-db-dddcf5`
+- Container registry: `rottenpotatoesdddcf5.azurecr.io`
+- The database contains the demo seed data (18 users and 85 reviews).
+- Deployment secrets are saved locally outside the repository in `~/rotten-potatoes-azure-uw-secrets.txt`.
+
+The PostgreSQL `Standard_B1ms` server and Basic Azure Container Registry are paid SKUs and consume student credit.
+Check Azure Cost Management regularly. The backend keeps one replica running; scale it to zero or remove the resource
+group when you no longer want these Azure resources running.
+
 ## 1. Variables and secrets (once)
 
 Registry and database names must be globally unique, hence the random suffix. **Save the secrets file: if you lose
@@ -23,7 +41,7 @@ the database password you have to reset it.** It lives outside the repo on purpo
 
 ```powershell
 $RG    = "rotten-potatoes-rg"
-$LOC   = "centralus"          # see step 2: students can only deploy to a few regions
+$LOC   = "westus"             # confirm the allowed regions for the active subscription in step 2
 $SUF   = -join ((97..122) | Get-Random -Count 5 | ForEach-Object { [char]$_ })
 $ACR   = "rottenpotatoes$SUF"
 $PG    = "rotten-potatoes-db-$SUF"
@@ -56,9 +74,10 @@ Student subscriptions have a policy that only allows a few regions. List them:
 az policy assignment list --query "[].{name:displayName, locations:parameters.listOfAllowedLocations.value}" -o json
 ```
 
-In our case the allowed regions were `northcentralus, centralus, southcentralus, mexicocentral, eastus2`.
-Creating PostgreSQL in `canadacentral` failed with `RequestDisallowedByAzure`, and in `eastus2` with
-"The location is restricted from performing this operation". **`centralus` worked.** If it fails for you, try the others.
+Region restrictions depend on the subscription. The earlier Laurentian student subscription allowed
+`northcentralus, centralus, southcentralus, mexicocentral, eastus2`; the recreated University of Waterloo subscription
+allows `northcentralus, belgiumcentral, swedencentral, westus, norwayeast`. The redeployment uses `westus`. Check the
+policy assignment again if using a different subscription.
 
 ```powershell
 az provider register -n Microsoft.App --wait
@@ -125,7 +144,7 @@ az containerapp env create -g $RG -n $CAENV -l $LOC
 This also creates a Log Analytics workspace (needed to read logs, see step 8). On a student subscription this
 environment turned out to be an **Express environment**, which behaves a bit differently (see the notes below).
 
-## 6. Backend (internal ingress only)
+## 6. Backend (public API ingress)
 
 ```powershell
 $ACR_USER = az acr credential show -n $ACR --query username -o tsv
@@ -134,7 +153,7 @@ $ACR_PASS = az acr credential show -n $ACR --query "passwords[0].value" -o tsv
 az containerapp create -g $RG -n backend --environment $CAENV `
   --image "$ACR.azurecr.io/backend:$TAG" `
   --registry-server "$ACR.azurecr.io" --registry-username $ACR_USER --registry-password $ACR_PASS `
-  --target-port 8080 --ingress internal `
+  --target-port 8080 --ingress external `
   --cpu 0.5 --memory 1.0Gi --min-replicas 1 --max-replicas 1 `
   --secrets "db-pass=$DB_PASS" "jwt=$JWT" `
   --env-vars "DB_URL=jdbc:postgresql://$PG.postgres.database.azure.com:5432/music_review?sslmode=require" `
@@ -144,7 +163,9 @@ az containerapp revision list -g $RG -n backend --query "[].{name:name, health:p
 ```
 
 Database credentials and the JWT secret are stored as Container App secrets, not in the image or the repo.
-The revision should be `Healthy` / `Running`.
+The revision should be `Healthy` / `Running`. The API has public read endpoints; write operations still require a valid
+JWT. On the recreated subscription, internal ingress returned Azure proxy 404s to the frontend, so the backend uses
+external ingress and the frontend proxies API requests to its public FQDN.
 
 ## 7. Frontend (public)
 
