@@ -4,8 +4,10 @@
 
 A music review platform: browse albums, see a ranking based on how many reviewers liked each one, and sign in to rate and review.
 
-**Live demo:** https://music-review-platform-1-b10g.onrender.com
-Sign in with `alice` / `demo12345`, or register your own account. The free backend spins down after inactivity, so its first request may take about a minute to wake up.
+**Live demo (Render + Neon):** https://music-review-platform-1-b10g.onrender.com
+
+**Azure deployment:** https://frontend.agreeableflower-f9e1d6c0.westus.azurecontainerapps.io
+Sign in with `alice` / `demo12345`, or register your own account. The free Render backend spins down after inactivity, so its first request may take about a minute to wake up.
 
 ![Home page](docs/screenshots/index.png)
 
@@ -23,8 +25,8 @@ Sign in with `alice` / `demo12345`, or register your own account. The free backe
 | Backend | Java 21, Spring Boot 4, Spring Security, MyBatis, JWT |
 | Database | PostgreSQL 16 |
 | Frontend | React 19, Vite |
-| Serving | React/Vite static site; Spring Boot API |
-| Deploy | Render, Neon PostgreSQL |
+| Serving | React/Vite static site or nginx container; Spring Boot API |
+| Deploy | Render + Neon PostgreSQL; Azure Container Apps + Azure Database for PostgreSQL |
 | Tests | JUnit 5, Mockito, Testcontainers |
 
 ```
@@ -76,8 +78,7 @@ Unit tests cover JWT handling and the review rules. An integration test starts a
 
 ## Deployment
 
-See [docs/neon-render-deploy.md](docs/neon-render-deploy.md) for the current Render and Neon deployment steps.
-The previous Azure setup is documented in [docs/azure-deploy.md](docs/azure-deploy.md).
+See [docs/neon-render-deploy.md](docs/neon-render-deploy.md) for the Render and Neon deployment steps, and [docs/azure-deploy.md](docs/azure-deploy.md) for the Azure deployment and its current resource details.
 
 ## Notes
 
